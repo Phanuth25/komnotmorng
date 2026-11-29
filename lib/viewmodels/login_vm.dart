@@ -60,7 +60,7 @@ class LoginViewModel extends GetxController {
     try {
       await LocalStorage.removeEverything();
       debugPrint('User logged out successfully');
-      Get.toNamed('/LoginScreen'); // Navigate to the login screen
+      Get.offAllNamed('/LoginScreen'); // clears the old screens, so Back can't return
     } catch (e) {
       debugPrint('Error during logout: $e');
     }

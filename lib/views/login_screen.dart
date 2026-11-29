@@ -64,7 +64,7 @@ class _LoginScreenState extends State<LoginScreen> {
         colorText: scheme.onPrimaryContainer,
       );
       Future.delayed(const Duration(seconds: 1), () {
-        Get.toNamed('/HomeScreen');
+        Get.offAllNamed('/HomeScreen');
       });
     } else {
       Get.snackbar(

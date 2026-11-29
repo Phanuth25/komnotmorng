@@ -49,4 +49,14 @@ class LocalStorage {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString('themeMode') ?? 'system';
   }
+
+  static SharedPreferences? _prefs;
+
+  // Call once in main() before runApp
+  static Future<void> init() async {
+    _prefs = await SharedPreferences.getInstance();
+  }
+
+  // true when a user id is saved (same rule createTask uses)
+  static bool get isLoggedIn => (_prefs?.getInt('user_id') ?? 0) != 0;
 }
