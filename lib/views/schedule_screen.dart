@@ -251,14 +251,14 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                         Expanded(
                           child: _Labeled(
                             'START TIME',
-                            child: timeField(start, '12:30', notEmpty),
+                            child: timeField(start, '00:00', notEmpty),
                           ),
                         ),
                         const SizedBox(width: 16),
                         Expanded(
                           child: _Labeled(
                             'END TIME',
-                            child: timeField(end, '03:00', endValidator),
+                            child: timeField(end, '00:00', endValidator),
                           ),
                         ),
                       ],
