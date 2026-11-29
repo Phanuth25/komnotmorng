@@ -105,6 +105,24 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     }
   }
 
+  int formVersion = 0;
+  // reset form
+  // Puts every field back to its starting value
+  void resetForm() {
+    title.clear();
+    start.clear();
+    end.clear();
+    pickedTimes.clear();
+    categoryId = null;
+    priority = null;
+    remind = false;
+    repeat = false;
+    date.value = DateTime.now();
+
+    FocusScope.of(context).unfocus(); // close the keyboard
+    setState(() => formVersion++);
+  }
+
   // ---------- Create ----------
 
   Future<void> submit() async {
@@ -151,7 +169,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
       if (goOn != true || !mounted) return;
     }
 
-    await scheduleVm.createTask(
+    final created = await scheduleVm.createTask(
       category_id: categoryId,
       title: title.text,
       date: day,
@@ -159,11 +177,18 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
       end: to24h(endTod),
       priority: priority,
     );
+    if (!mounted) return;
 
-    if (scheduleVm.errorMessage.isEmpty) {
+    if (created) {
       Get.snackbar('Success', scheduleVm.successMessage.value);
+      resetForm(); // only after the server confirmed the task
     } else {
-      Get.snackbar('Error', scheduleVm.errorMessage.value);
+      // Keep what the user typed so they can fix it and try again
+      final message = scheduleVm.errorMessage.value;
+      Get.snackbar(
+        'Error',
+        message.isEmpty ? 'Could not create the task' : message,
+      );
     }
   }
 
@@ -218,6 +243,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
               child: Form(
                 key: formKey,
                 child: ListView(
+                  key: ValueKey(formVersion), // new: a new key rebuilds the form fields
                   keyboardDismissBehavior:
                       ScrollViewKeyboardDismissBehavior.onDrag,
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
@@ -524,9 +550,9 @@ class _DateStripState extends State<_DateStrip> {
                   child: Text(
                     '${_months[date.month - 1]} ${date.year}',
                     textAlign: TextAlign.center,
-                    style: Theme.of(
-                      context,
-                    ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
                 IconButton(
@@ -599,9 +625,9 @@ class _DayChip extends StatelessWidget {
           children: [
             Text(
               weekday,
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                color: scheme.onSurfaceVariant,
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.labelMedium?.copyWith(color: scheme.onSurfaceVariant),
             ),
             const SizedBox(height: 8),
             AnimatedContainer(
