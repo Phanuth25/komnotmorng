@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:get/get_core/src/get_main.dart';
 import 'package:komnotmorng2/data/local_storage.dart';
-import 'package:komnotmorng2/views/home_screen.dart';
-import 'package:komnotmorng2/views/login_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -16,7 +13,7 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-
+    debugPrint('Splash opened');
     // Wait 2 seconds before opening the next screen.
     Future.delayed(const Duration(seconds: 2), () {
       if (!mounted) return;
@@ -39,10 +36,12 @@ class _SplashScreenState extends State<SplashScreen> {
               builder: (context, opacity, child) {
                 return Opacity(opacity: opacity, child: child);
               },
-              child: const Image(
-                image: AssetImage('1km.png'),
+              child: Image(
+                image: AssetImage('assets/1km.png'),
                 width: 150,
                 height: 150,
+                errorBuilder: (context, error, stack) =>
+                    const Icon(Icons.event_available, size: 80),
               ),
             ),
           ),

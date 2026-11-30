@@ -60,9 +60,10 @@ class MyApp extends StatelessWidget {
       darkTheme: _theme(Brightness.dark, TaskColors.dark),
       themeMode: themeMode, // saved choice (auto / light / dark)
       defaultTransition: Transition.native,
-      initialRoute: '/SplashScreen',
+      home: const SplashScreen(),
+      initialRoute: '/',
       getPages: [
-        GetPage(name: '/SplashScreen', page: () => const SplashScreen(), middlewares: [AuthGuard()]),
+        GetPage(name: '/', page: () => const SplashScreen(), middlewares: [AuthGuard()]),
         GetPage(name: '/HomeScreen', page: () => const HomeScreen(), middlewares: [AuthGuard()]),
         GetPage(name: '/LoginScreen', page: () => const LoginScreen()),
         GetPage(name: '/RegisterScreen', page: () => const RegisterScreen()),

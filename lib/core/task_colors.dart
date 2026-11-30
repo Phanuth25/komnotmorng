@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 /// Colors for task states, kept in the theme so light and dark both work.
-/// Use: Theme.of(context).extension<TaskColors>()!
+/// Use: Theme.of(context).extension.TaskColors()!
 @immutable
 class TaskColors extends ThemeExtension<TaskColors> {
   final Color done;
