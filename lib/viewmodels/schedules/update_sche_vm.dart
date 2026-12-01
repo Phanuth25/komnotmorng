@@ -38,7 +38,9 @@ class UpdateScheduleVM extends GetxController {
       errorMessage.value = (data is Map && data['message'] != null)
           ? data['message'].toString()
           : 'Could not update the task';
-      debugPrint('Update failed: ${e.response?.statusCode} ${e.response?.data}');
+      debugPrint(
+        'Update failed: ${e.response?.statusCode} ${e.response?.data}',
+      );
       return false;
     } catch (e) {
       errorMessage.value = e.toString();

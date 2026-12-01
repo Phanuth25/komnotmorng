@@ -51,7 +51,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   // The day a schedule ended (time removed)
   DateTime endDay(Schedule s) {
-    final e = s.endAt.toLocal();
+    final e = s.localEndAt; // wall-clock, see Schedule.localEndAt
     return DateTime(e.year, e.month, e.day);
   }
 
@@ -61,10 +61,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final list = [
       for (final s in vm.schedules)
         if (s.status != 'cancelled' &&
-            (s.status == 'completed' || s.endAt.toLocal().isBefore(now)))
+            (s.status == 'completed' || s.localEndAt.isBefore(now)))
           s,
     ];
-    list.sort((a, b) => b.endAt.compareTo(a.endAt));
+    list.sort((a, b) => b.localEndAt.compareTo(a.localEndAt));
     return list;
   }
 
@@ -441,7 +441,7 @@ class _HistoryTile extends StatelessWidget {
     final s = schedule;
     final done = s.status == 'completed';
     final fmt = DateFormat('h:mm a');
-    final time = '${fmt.format(s.startAt)} – ${fmt.format(s.endAt)}';
+    final time = '${fmt.format(s.localStartAt)} – ${fmt.format(s.localEndAt)}';
 
     final card = Container(
       padding: const EdgeInsets.all(16),

@@ -63,11 +63,23 @@ class MyApp extends StatelessWidget {
       home: const SplashScreen(),
       initialRoute: '/',
       getPages: [
-        GetPage(name: '/', page: () => const SplashScreen(), middlewares: [AuthGuard()]),
-        GetPage(name: '/HomeScreen', page: () => const HomeScreen(), middlewares: [AuthGuard()]),
+        GetPage(
+          name: '/',
+          page: () => const SplashScreen(),
+          middlewares: [AuthGuard()],
+        ),
+        GetPage(
+          name: '/HomeScreen',
+          page: () => const HomeScreen(),
+          middlewares: [AuthGuard()],
+        ),
         GetPage(name: '/LoginScreen', page: () => const LoginScreen()),
         GetPage(name: '/RegisterScreen', page: () => const RegisterScreen()),
-        GetPage(name: '/ScheduleScreen', page: () => const ScheduleScreen(), middlewares: [AuthGuard()]),
+        GetPage(
+          name: '/ScheduleScreen',
+          page: () => const ScheduleScreen(),
+          middlewares: [AuthGuard()],
+        ),
       ],
     );
   }

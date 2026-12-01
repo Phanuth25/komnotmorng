@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -37,9 +38,7 @@ List<DayStat> weeklyStats(List<Schedule> schedules, DateTime now) {
     for (final s in schedules) {
       if (s.status == 'cancelled') continue;
 
-      // The API labels wall-clock times as "Z", so read the fields as they
-      // are (no toLocal), the same way the home screen does.
-      final e = s.endAt;
+      final e = s.localEndAt; // wall-clock time, see Schedule.localEndAt
       if (e.year != day.year || e.month != day.month || e.day != day.day) {
         continue;
       }
@@ -47,8 +46,7 @@ List<DayStat> weeklyStats(List<Schedule> schedules, DateTime now) {
       total++;
       if (s.status == 'completed') {
         completed++;
-      } else if (DateTime(e.year, e.month, e.day, e.hour, e.minute)
-          .isBefore(now)) {
+      } else if (e.isBefore(now)) {
         missed++;
       }
     }
@@ -77,20 +75,56 @@ int currentStreak(List<DayStat> days) {
 /// Animation length that becomes 0 when "reduce motion" is on.
 Duration _motion(BuildContext context, int ms) =>
     MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : Duration(milliseconds: ms);
+    ? Duration.zero
+    : Duration(milliseconds: ms);
 
 // ============================================================
 // Screen
 // ============================================================
 
-class WeeklyProgressScreen extends StatelessWidget {
+class WeeklyProgressScreen extends StatefulWidget {
   const WeeklyProgressScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final vm = Get.find<SelectScheduleVM>();
+  State<WeeklyProgressScreen> createState() => _WeeklyProgressScreenState();
+}
 
+class _WeeklyProgressScreenState extends State<WeeklyProgressScreen> {
+  final vm = Get.find<SelectScheduleVM>();
+  final now =
+      DateTime.now().obs; // refreshed every minute, like the home screen
+  Timer? timer;
+
+  @override
+  void initState() {
+    super.initState();
+    // Keeps "missed" and the 7-day window correct while the screen stays open
+    timer = Timer.periodic(const Duration(minutes: 1), (_) {
+      now.value = DateTime.now();
+    });
+  }
+
+  @override
+  void dispose() {
+    timer?.cancel();
+    super.dispose();
+  }
+
+  // What to show when the week has no tasks: loading, a failed request,
+  // or really nothing planned
+  Widget noDataCard() {
+    if (vm.isLoading.value) return const _LoadingCard();
+    if (vm.errorMessage.value.isNotEmpty) {
+      return _ErrorCard(
+        message: vm.errorMessage.value,
+        onRetry: vm.fetchSchedules,
+      );
+    }
+    return const _EmptyCard();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Weekly progress'),
@@ -100,7 +134,7 @@ class WeeklyProgressScreen extends StatelessWidget {
       body: SafeArea(
         // Rebuilds by itself when the schedules change
         child: Obx(() {
-          final days = weeklyStats(vm.schedules, DateTime.now());
+          final days = weeklyStats(vm.schedules, now.value);
           final total = days.fold(0, (sum, d) => sum + d.total);
           final completed = days.fold(0, (sum, d) => sum + d.completed);
           final missed = days.fold(0, (sum, d) => sum + d.missed);
@@ -110,7 +144,7 @@ class WeeklyProgressScreen extends StatelessWidget {
             children: [
               _SummaryCard(completed: completed, total: total),
               const SizedBox(height: 16),
-              total == 0 ? const _EmptyCard() : _ChartCard(days: days),
+              total == 0 ? noDataCard() : _ChartCard(days: days),
               const SizedBox(height: 16),
               _HighlightsCard(days: days, missed: missed),
             ],
@@ -172,6 +206,55 @@ class _SummaryCard extends StatelessWidget {
   }
 }
 
+class _LoadingCard extends StatelessWidget {
+  const _LoadingCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return const _Card(
+      child: Padding(
+        padding: EdgeInsets.symmetric(vertical: 32),
+        child: Center(child: CircularProgressIndicator()),
+      ),
+    );
+  }
+}
+
+class _ErrorCard extends StatelessWidget {
+  const _ErrorCard({required this.message, required this.onRetry});
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return _Card(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        child: Center(
+          child: Column(
+            children: [
+              Icon(Icons.cloud_off_rounded, size: 40, color: scheme.error),
+              const SizedBox(height: 12),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 12),
+              FilledButton.tonal(
+                onPressed: onRetry,
+                child: const Text('Retry'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _EmptyCard extends StatelessWidget {
   const _EmptyCard();
 
@@ -194,8 +277,8 @@ class _EmptyCard extends StatelessWidget {
               Text(
                 'No tasks this week yet',
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
+                  color: scheme.onSurfaceVariant,
+                ),
               ),
             ],
           ),
@@ -221,7 +304,8 @@ class _ChartCard extends StatelessWidget {
     // What a screen reader says instead of the drawing
     final label = days
         .map(
-          (d) => '${dayName.format(d.day)}: ${d.completed} completed, '
+          (d) =>
+              '${dayName.format(d.day)}: ${d.completed} completed, '
               '${d.missed} missed, ${d.remaining} remaining',
         )
         .join('. ');
@@ -314,7 +398,8 @@ class _Bar extends StatelessWidget {
                           child: stat.total == 0
                               ? ColoredBox(color: colors.todo)
                               : Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch, // new
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch, // new
                                   children: [
                                     _Segment(stat.remaining, colors.todo),
                                     _Segment(stat.missed, scheme.error),
@@ -354,7 +439,10 @@ class _Segment extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (count == 0) return const SizedBox.shrink();
-    return Expanded(flex: count, child: ColoredBox(color: color));
+    return Expanded(
+      flex: count,
+      child: ColoredBox(color: color),
+    );
   }
 }
 
@@ -398,8 +486,8 @@ class _LegendItem extends StatelessWidget {
         Text(
           label,
           style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
         ),
       ],
     );
@@ -438,7 +526,7 @@ class _HighlightsCard extends StatelessWidget {
             text: best == null
                 ? 'Best day: none yet'
                 : 'Best day: ${DateFormat('EEEE').format(best.day)}'
-                    ' · ${best.completed} done',
+                      ' · ${best.completed} done',
           ),
           const SizedBox(height: 12),
           _Row(

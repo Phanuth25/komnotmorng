@@ -135,9 +135,15 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               const SizedBox(height: 28),
               Center(
-                child: TextButton(
-                  onPressed: () => Get.toNamed('/RegisterScreen'),
-                  child: const Text('Create a new account'),
+                // Disabled while signing in: otherwise the login result could
+                // replace the register form the user is filling in
+                child: Obx(
+                  () => TextButton(
+                    onPressed: (loginVm.isLoading.value || signedIn.value)
+                        ? null
+                        : () => Get.toNamed('/RegisterScreen'),
+                    child: const Text('Create a new account'),
+                  ),
                 ),
               ),
             ],

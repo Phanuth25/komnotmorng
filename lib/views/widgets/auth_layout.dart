@@ -126,9 +126,7 @@ class _PasswordFieldState extends State<PasswordField> {
         suffix: IconButton(
           tooltip: hidden ? 'Show password' : 'Hide password',
           icon: Icon(
-            hidden
-                ? Icons.visibility_off_outlined
-                : Icons.visibility_outlined,
+            hidden ? Icons.visibility_off_outlined : Icons.visibility_outlined,
           ),
           onPressed: () => setState(() => hidden = !hidden),
         ),

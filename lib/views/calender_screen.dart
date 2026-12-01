@@ -152,7 +152,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 ),
               ),
             SliverToBoxAdapter(
-              child: SizedBox(height: MediaQuery.paddingOf(context).bottom + 24),
+              child: SizedBox(
+                height: MediaQuery.paddingOf(context).bottom + 24,
+              ),
             ),
           ],
         );
