@@ -1,0 +1,481 @@
+From 78c1c095522552e55a0b45434fa89396aa9358ae Mon Sep 17 00:00:00 2001
+From: claude <claude@example.com>
+Date: Tue, 1 Dec 2026 04:49:15 +0000
+Subject: [PATCH] Fix CodeRabbit findings: wall-clock rule, login/register
+ race, locked create form, weekly screen states, smoke test
+
+---
+ lib/models/schedules/schedules_model.dart |  13 +-
+ lib/views/history_screen.dart             |   8 +-
+ lib/views/login_screen.dart               |  12 +-
+ lib/views/schedule_screen.dart            | 152 ++++++++++++----------
+ lib/views/weekly_progress_screen.dart     | 102 +++++++++++++--
+ test/widget_test.dart                     |  23 +---
+ 6 files changed, 200 insertions(+), 110 deletions(-)
+
+diff --git a/lib/models/schedules/schedules_model.dart b/lib/models/schedules/schedules_model.dart
+index d0e76d0..342acb8 100644
+--- a/lib/models/schedules/schedules_model.dart
++++ b/lib/models/schedules/schedules_model.dart
+@@ -27,6 +27,10 @@ class ScheduleResponse {
+   String toRawJson() => json.encode(toJson());
+ }
+ 
++/// Same date and time fields, but as a plain local DateTime.
++DateTime _wallClock(DateTime d) =>
++    DateTime(d.year, d.month, d.day, d.hour, d.minute, d.second);
++
+ /// A single schedule item.
+ class Schedule {
+   final int id;
+@@ -88,9 +92,12 @@ class Schedule {
+   /// Length of the schedule.
+   Duration get duration => endAt.difference(startAt);
+ 
+-  /// Start / end converted to the device's local time zone.
+-  DateTime get localStartAt => startAt.toLocal();
+-  DateTime get localEndAt => endAt.toLocal();
++  /// The API sends wall-clock times labelled "Z": the server stores the time
++  /// the user typed and returns it unchanged. So we read the date and time
++  /// fields as they are. Never call toLocal() on startAt / endAt, because it
++  /// would shift the time by the phone's UTC offset.
++  DateTime get localStartAt => _wallClock(startAt);
++  DateTime get localEndAt => _wallClock(endAt);
+ 
+   @override
+   String toString() =>
+diff --git a/lib/views/history_screen.dart b/lib/views/history_screen.dart
+index dcfd58b..4802cf6 100644
+--- a/lib/views/history_screen.dart
++++ b/lib/views/history_screen.dart
+@@ -51,7 +51,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
+ 
+   // The day a schedule ended (time removed)
+   DateTime endDay(Schedule s) {
+-    final e = s.endAt.toLocal();
++    final e = s.localEndAt; // wall-clock, see Schedule.localEndAt
+     return DateTime(e.year, e.month, e.day);
+   }
+ 
+@@ -61,10 +61,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
+     final list = [
+       for (final s in vm.schedules)
+         if (s.status != 'cancelled' &&
+-            (s.status == 'completed' || s.endAt.toLocal().isBefore(now)))
++            (s.status == 'completed' || s.localEndAt.isBefore(now)))
+           s,
+     ];
+-    list.sort((a, b) => b.endAt.compareTo(a.endAt));
++    list.sort((a, b) => b.localEndAt.compareTo(a.localEndAt));
+     return list;
+   }
+ 
+@@ -441,7 +441,7 @@ class _HistoryTile extends StatelessWidget {
+     final s = schedule;
+     final done = s.status == 'completed';
+     final fmt = DateFormat('h:mm a');
+-    final time = '${fmt.format(s.startAt)} – ${fmt.format(s.endAt)}';
++    final time = '${fmt.format(s.localStartAt)} – ${fmt.format(s.localEndAt)}';
+ 
+     final card = Container(
+       padding: const EdgeInsets.all(16),
+diff --git a/lib/views/login_screen.dart b/lib/views/login_screen.dart
+index 8fa9712..857776a 100644
+--- a/lib/views/login_screen.dart
++++ b/lib/views/login_screen.dart
+@@ -135,9 +135,15 @@ class _LoginScreenState extends State<LoginScreen> {
+               ),
+               const SizedBox(height: 28),
+               Center(
+-                child: TextButton(
+-                  onPressed: () => Get.toNamed('/RegisterScreen'),
+-                  child: const Text('Create a new account'),
++                // Disabled while signing in: otherwise the login result could
++                // replace the register form the user is filling in
++                child: Obx(
++                  () => TextButton(
++                    onPressed: (loginVm.isLoading.value || signedIn.value)
++                        ? null
++                        : () => Get.toNamed('/RegisterScreen'),
++                    child: const Text('Create a new account'),
++                  ),
+                 ),
+               ),
+             ],
+diff --git a/lib/views/schedule_screen.dart b/lib/views/schedule_screen.dart
+index a134a06..787c13c 100644
+--- a/lib/views/schedule_screen.dart
++++ b/lib/views/schedule_screen.dart
+@@ -127,6 +127,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
+ 
+   Future<void> submit() async {
+     if (!formKey.currentState!.validate()) return;
++    FocusScope.of(context).unfocus(); // no typing while the request runs
+ 
+     final startTod = pickedTimes[start];
+     final endTod = pickedTimes[end];
+@@ -242,86 +243,93 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
+             Expanded(
+               child: Form(
+                 key: formKey,
+-                child: ListView(
+-                  key: ValueKey(formVersion), // new: a new key rebuilds the form fields
+-                  keyboardDismissBehavior:
+-                      ScrollViewKeyboardDismissBehavior.onDrag,
+-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+-                  children: [
+-                    _DateStrip(date: date),
+-
+-                    _Labeled(
+-                      'TASK NAME',
+-                      child: TextFormField(
+-                        controller: title,
+-                        textInputAction: TextInputAction.next,
+-                        textCapitalization: TextCapitalization.sentences,
+-                        decoration: decoration(hint: 'Mobile Design'),
+-                        validator: (v) {
+-                          if (v == null || v.trim().isEmpty) {
+-                            return 'Please enter a task name';
+-                          }
+-                          if (v.trim().length < 3) {
+-                            return 'Use at least 3 characters';
+-                          }
+-                          return null;
+-                        },
+-                      ),
+-                    ),
++                child: Obx(
++                  // Edits are blocked while the request runs, so nothing the
++                  // user types can be lost by resetForm() afterwards
++                  () => AbsorbPointer(
++                    absorbing: scheduleVm.isLoading.value,
++                    child: ListView(
++                      key: ValueKey(formVersion), // new: a new key rebuilds the form fields
++                      keyboardDismissBehavior:
++                          ScrollViewKeyboardDismissBehavior.onDrag,
++                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
++                      children: [
++                        _DateStrip(date: date),
++
++                        _Labeled(
++                          'TASK NAME',
++                          child: TextFormField(
++                            controller: title,
++                            textInputAction: TextInputAction.next,
++                            textCapitalization: TextCapitalization.sentences,
++                            decoration: decoration(hint: 'Mobile Design'),
++                            validator: (v) {
++                              if (v == null || v.trim().isEmpty) {
++                                return 'Please enter a task name';
++                              }
++                              if (v.trim().length < 3) {
++                                return 'Use at least 3 characters';
++                              }
++                              return null;
++                            },
++                          ),
++                        ),
+ 
+-                    _Labeled('CATEGORY', child: categoryField()),
++                        _Labeled('CATEGORY', child: categoryField()),
+ 
+-                    Row(
+-                      crossAxisAlignment: CrossAxisAlignment.start,
+-                      children: [
+-                        Expanded(
+-                          child: _Labeled(
+-                            'START TIME',
+-                            child: timeField(start, '00:00', notEmpty),
++                        Row(
++                          crossAxisAlignment: CrossAxisAlignment.start,
++                          children: [
++                            Expanded(
++                              child: _Labeled(
++                                'START TIME',
++                                child: timeField(start, '00:00', notEmpty),
++                              ),
++                            ),
++                            const SizedBox(width: 16),
++                            Expanded(
++                              child: _Labeled(
++                                'END TIME',
++                                child: timeField(end, '00:00', endValidator),
++                              ),
++                            ),
++                          ],
++                        ),
++
++                        _Labeled(
++                          'PRIORITY',
++                          child: DropdownButtonFormField<String>(
++                            isExpanded: true,
++                            hint: const Text('Select priority'),
++                            decoration: decoration(),
++                            items: [
++                              for (final p in priorities)
++                                DropdownMenuItem<String>(
++                                  value: p.toLowerCase(),
++                                  child: Text(p),
++                                ),
++                            ],
++                            onChanged: (v) => priority = v,
+                           ),
+                         ),
+-                        const SizedBox(width: 16),
+-                        Expanded(
+-                          child: _Labeled(
+-                            'END TIME',
+-                            child: timeField(end, '00:00', endValidator),
++
++                        _Labeled(
++                          'NOTIFICATION',
++                          child: _SwitchTile(
++                            text: 'Remind me',
++                            onChanged: (v) => remind = v,
++                          ),
++                        ),
++                        _Labeled(
++                          'REPEAT',
++                          child: _SwitchTile(
++                            text: 'Daily',
++                            onChanged: (v) => repeat = v,
+                           ),
+                         ),
+                       ],
+                     ),
+-
+-                    _Labeled(
+-                      'PRIORITY',
+-                      child: DropdownButtonFormField<String>(
+-                        isExpanded: true,
+-                        hint: const Text('Select priority'),
+-                        decoration: decoration(),
+-                        items: [
+-                          for (final p in priorities)
+-                            DropdownMenuItem<String>(
+-                              value: p.toLowerCase(),
+-                              child: Text(p),
+-                            ),
+-                        ],
+-                        onChanged: (v) => priority = v,
+-                      ),
+-                    ),
+-
+-                    _Labeled(
+-                      'NOTIFICATION',
+-                      child: _SwitchTile(
+-                        text: 'Remind me',
+-                        onChanged: (v) => remind = v,
+-                      ),
+-                    ),
+-                    _Labeled(
+-                      'REPEAT',
+-                      child: _SwitchTile(
+-                        text: 'Daily',
+-                        onChanged: (v) => repeat = v,
+-                      ),
+-                    ),
+-                  ],
++                  ),
+                 ),
+               ),
+             ),
+diff --git a/lib/views/weekly_progress_screen.dart b/lib/views/weekly_progress_screen.dart
+index dbccc0d..961f16d 100644
+--- a/lib/views/weekly_progress_screen.dart
++++ b/lib/views/weekly_progress_screen.dart
+@@ -1,3 +1,4 @@
++import 'dart:async';
+ import 'dart:math' as math;
+ 
+ import 'package:flutter/material.dart';
+@@ -37,9 +38,7 @@ List<DayStat> weeklyStats(List<Schedule> schedules, DateTime now) {
+     for (final s in schedules) {
+       if (s.status == 'cancelled') continue;
+ 
+-      // The API labels wall-clock times as "Z", so read the fields as they
+-      // are (no toLocal), the same way the home screen does.
+-      final e = s.endAt;
++      final e = s.localEndAt; // wall-clock time, see Schedule.localEndAt
+       if (e.year != day.year || e.month != day.month || e.day != day.day) {
+         continue;
+       }
+@@ -47,8 +46,7 @@ List<DayStat> weeklyStats(List<Schedule> schedules, DateTime now) {
+       total++;
+       if (s.status == 'completed') {
+         completed++;
+-      } else if (DateTime(e.year, e.month, e.day, e.hour, e.minute)
+-          .isBefore(now)) {
++      } else if (e.isBefore(now)) {
+         missed++;
+       }
+     }
+@@ -84,13 +82,48 @@ Duration _motion(BuildContext context, int ms) =>
+ // Screen
+ // ============================================================
+ 
+-class WeeklyProgressScreen extends StatelessWidget {
++class WeeklyProgressScreen extends StatefulWidget {
+   const WeeklyProgressScreen({super.key});
+ 
+   @override
+-  Widget build(BuildContext context) {
+-    final vm = Get.find<SelectScheduleVM>();
++  State<WeeklyProgressScreen> createState() => _WeeklyProgressScreenState();
++}
++
++class _WeeklyProgressScreenState extends State<WeeklyProgressScreen> {
++  final vm = Get.find<SelectScheduleVM>();
++  final now = DateTime.now().obs; // refreshed every minute, like the home screen
++  Timer? timer;
++
++  @override
++  void initState() {
++    super.initState();
++    // Keeps "missed" and the 7-day window correct while the screen stays open
++    timer = Timer.periodic(const Duration(minutes: 1), (_) {
++      now.value = DateTime.now();
++    });
++  }
++
++  @override
++  void dispose() {
++    timer?.cancel();
++    super.dispose();
++  }
++
++  // What to show when the week has no tasks: loading, a failed request,
++  // or really nothing planned
++  Widget noDataCard() {
++    if (vm.isLoading.value) return const _LoadingCard();
++    if (vm.errorMessage.value.isNotEmpty) {
++      return _ErrorCard(
++        message: vm.errorMessage.value,
++        onRetry: vm.fetchSchedules,
++      );
++    }
++    return const _EmptyCard();
++  }
+ 
++  @override
++  Widget build(BuildContext context) {
+     return Scaffold(
+       appBar: AppBar(
+         title: const Text('Weekly progress'),
+@@ -100,7 +133,7 @@ class WeeklyProgressScreen extends StatelessWidget {
+       body: SafeArea(
+         // Rebuilds by itself when the schedules change
+         child: Obx(() {
+-          final days = weeklyStats(vm.schedules, DateTime.now());
++          final days = weeklyStats(vm.schedules, now.value);
+           final total = days.fold(0, (sum, d) => sum + d.total);
+           final completed = days.fold(0, (sum, d) => sum + d.completed);
+           final missed = days.fold(0, (sum, d) => sum + d.missed);
+@@ -110,7 +143,7 @@ class WeeklyProgressScreen extends StatelessWidget {
+             children: [
+               _SummaryCard(completed: completed, total: total),
+               const SizedBox(height: 16),
+-              total == 0 ? const _EmptyCard() : _ChartCard(days: days),
++              total == 0 ? noDataCard() : _ChartCard(days: days),
+               const SizedBox(height: 16),
+               _HighlightsCard(days: days, missed: missed),
+             ],
+@@ -172,6 +205,55 @@ class _SummaryCard extends StatelessWidget {
+   }
+ }
+ 
++class _LoadingCard extends StatelessWidget {
++  const _LoadingCard();
++
++  @override
++  Widget build(BuildContext context) {
++    return const _Card(
++      child: Padding(
++        padding: EdgeInsets.symmetric(vertical: 32),
++        child: Center(child: CircularProgressIndicator()),
++      ),
++    );
++  }
++}
++
++class _ErrorCard extends StatelessWidget {
++  const _ErrorCard({required this.message, required this.onRetry});
++  final String message;
++  final VoidCallback onRetry;
++
++  @override
++  Widget build(BuildContext context) {
++    final scheme = Theme.of(context).colorScheme;
++
++    return _Card(
++      child: Padding(
++        padding: const EdgeInsets.symmetric(vertical: 16),
++        child: Center(
++          child: Column(
++            children: [
++              Icon(Icons.cloud_off_rounded, size: 40, color: scheme.error),
++              const SizedBox(height: 12),
++              Text(
++                message,
++                textAlign: TextAlign.center,
++                style: Theme.of(context).textTheme.titleMedium,
++              ),
++              const SizedBox(height: 12),
++              FilledButton.tonal(
++                onPressed: onRetry,
++                child: const Text('Retry'),
++              ),
++            ],
++          ),
++        ),
++      ),
++    );
++  }
++}
++
+ class _EmptyCard extends StatelessWidget {
+   const _EmptyCard();
+ 
+diff --git a/test/widget_test.dart b/test/widget_test.dart
+index 6773560..b4e4971 100644
+--- a/test/widget_test.dart
++++ b/test/widget_test.dart
+@@ -1,30 +1,17 @@
+-// This is a basic Flutter widget test.
+-//
+-// To perform an interaction with a widget in your test, use the WidgetTester
+-// utility in the flutter_test package. For example, you can send tap and scroll
+-// gestures. You can also use WidgetTester to find child widgets in the widget
+-// tree, read text, and verify that the values of widget properties are correct.
+-
+ import 'package:flutter/material.dart';
+ import 'package:flutter_test/flutter_test.dart';
+ 
+ import 'package:komnotmorng2/main.dart';
+ 
+ void main() {
+-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
+-    // Build our app and trigger a frame.
++  testWidgets('App starts on the splash screen', (WidgetTester tester) async {
+     await tester.pumpWidget(const MyApp(themeMode: ThemeMode.system));
+ 
+-    // Verify that our counter starts at 0.
+-    expect(find.text('0'), findsOneWidget);
+-    expect(find.text('1'), findsNothing);
++    // The splash screen shows its label
++    expect(find.text('Komnot Morng'), findsOneWidget);
+ 
+-    // Tap the '+' icon and trigger a frame.
+-    await tester.tap(find.byIcon(Icons.add));
++    // Let the 2 second splash timer finish, so no timer is left pending
++    await tester.pump(const Duration(seconds: 2));
+     await tester.pump();
+-
+-    // Verify that our counter has incremented.
+-    expect(find.text('0'), findsNothing);
+-    expect(find.text('1'), findsOneWidget);
+   });
+ }
+-- 
+2.43.0
+

@@ -7,19 +7,9 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get/get.dart' hide Response;
-import 'package:komnotmorng2/core/auth_guard.dart';
-import 'package:komnotmorng2/core/task_colors.dart';
-import 'package:komnotmorng2/data/local_storage.dart';
-import 'package:komnotmorng2/features/splash/splash_screen.dart';
-import 'package:komnotmorng2/main.dart' as app;
-import 'package:komnotmorng2/viewmodels/login_vm.dart';
-import 'package:komnotmorng2/viewmodels/schedules/select_sche_vm.dart';
-import 'package:komnotmorng2/views/home_screen.dart';
-import 'package:komnotmorng2/views/login_screen.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
-import 'schedule_fixture.dart';
+import 'package:komnotmorng2/main.dart';
+
 
 void main() {
   testWidgets('Counter increments smoke test', (WidgetTester tester) async {
