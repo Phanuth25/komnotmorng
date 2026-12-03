@@ -127,6 +127,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
 
   Future<void> submit() async {
     if (!formKey.currentState!.validate()) return;
+    FocusScope.of(context).unfocus(); // no typing while the request runs
 
     final startTod = pickedTimes[start];
     final endTod = pickedTimes[end];
@@ -242,86 +243,95 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
             Expanded(
               child: Form(
                 key: formKey,
-                child: ListView(
-                  key: ValueKey(formVersion), // new: a new key rebuilds the form fields
-                  keyboardDismissBehavior:
-                      ScrollViewKeyboardDismissBehavior.onDrag,
-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-                  children: [
-                    _DateStrip(date: date),
-
-                    _Labeled(
-                      'TASK NAME',
-                      child: TextFormField(
-                        controller: title,
-                        textInputAction: TextInputAction.next,
-                        textCapitalization: TextCapitalization.sentences,
-                        decoration: decoration(hint: 'Mobile Design'),
-                        validator: (v) {
-                          if (v == null || v.trim().isEmpty) {
-                            return 'Please enter a task name';
-                          }
-                          if (v.trim().length < 3) {
-                            return 'Use at least 3 characters';
-                          }
-                          return null;
-                        },
-                      ),
-                    ),
-
-                    _Labeled('CATEGORY', child: categoryField()),
-
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                child: Obx(
+                  // Edits are blocked while the request runs, so nothing the
+                  // user types can be lost by resetForm() afterwards
+                  () => AbsorbPointer(
+                    absorbing: scheduleVm.isLoading.value,
+                    child: ListView(
+                      key: ValueKey(
+                        formVersion,
+                      ), // new: a new key rebuilds the form fields
+                      keyboardDismissBehavior:
+                          ScrollViewKeyboardDismissBehavior.onDrag,
+                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
                       children: [
-                        Expanded(
-                          child: _Labeled(
-                            'START TIME',
-                            child: timeField(start, '00:00', notEmpty),
+                        _DateStrip(date: date),
+
+                        _Labeled(
+                          'TASK NAME',
+                          child: TextFormField(
+                            controller: title,
+                            textInputAction: TextInputAction.next,
+                            textCapitalization: TextCapitalization.sentences,
+                            decoration: decoration(hint: 'Mobile Design'),
+                            validator: (v) {
+                              if (v == null || v.trim().isEmpty) {
+                                return 'Please enter a task name';
+                              }
+                              if (v.trim().length < 3) {
+                                return 'Use at least 3 characters';
+                              }
+                              return null;
+                            },
                           ),
                         ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: _Labeled(
-                            'END TIME',
-                            child: timeField(end, '00:00', endValidator),
+
+                        _Labeled('CATEGORY', child: categoryField()),
+
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: _Labeled(
+                                'START TIME',
+                                child: timeField(start, '00:00', notEmpty),
+                              ),
+                            ),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: _Labeled(
+                                'END TIME',
+                                child: timeField(end, '00:00', endValidator),
+                              ),
+                            ),
+                          ],
+                        ),
+
+                        _Labeled(
+                          'PRIORITY',
+                          child: DropdownButtonFormField<String>(
+                            isExpanded: true,
+                            hint: const Text('Select priority'),
+                            decoration: decoration(),
+                            items: [
+                              for (final p in priorities)
+                                DropdownMenuItem<String>(
+                                  value: p.toLowerCase(),
+                                  child: Text(p),
+                                ),
+                            ],
+                            onChanged: (v) => priority = v,
+                          ),
+                        ),
+
+                        _Labeled(
+                          'NOTIFICATION',
+                          child: _SwitchTile(
+                            text: 'Remind me',
+                            onChanged: (v) => remind = v,
+                          ),
+                        ),
+                        _Labeled(
+                          'REPEAT',
+                          child: _SwitchTile(
+                            text: 'Daily',
+                            onChanged: (v) => repeat = v,
                           ),
                         ),
                       ],
                     ),
-
-                    _Labeled(
-                      'PRIORITY',
-                      child: DropdownButtonFormField<String>(
-                        isExpanded: true,
-                        hint: const Text('Select priority'),
-                        decoration: decoration(),
-                        items: [
-                          for (final p in priorities)
-                            DropdownMenuItem<String>(
-                              value: p.toLowerCase(),
-                              child: Text(p),
-                            ),
-                        ],
-                        onChanged: (v) => priority = v,
-                      ),
-                    ),
-
-                    _Labeled(
-                      'NOTIFICATION',
-                      child: _SwitchTile(
-                        text: 'Remind me',
-                        onChanged: (v) => remind = v,
-                      ),
-                    ),
-                    _Labeled(
-                      'REPEAT',
-                      child: _SwitchTile(
-                        text: 'Daily',
-                        onChanged: (v) => repeat = v,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),

@@ -27,6 +27,10 @@ class ScheduleResponse {
   String toRawJson() => json.encode(toJson());
 }
 
+/// Same date and time fields, but as a plain local DateTime.
+DateTime _wallClock(DateTime d) =>
+    DateTime(d.year, d.month, d.day, d.hour, d.minute, d.second);
+
 /// A single schedule item.
 class Schedule {
   final int id;
@@ -88,9 +92,12 @@ class Schedule {
   /// Length of the schedule.
   Duration get duration => endAt.difference(startAt);
 
-  /// Start / end converted to the device's local time zone.
-  DateTime get localStartAt => startAt.toLocal();
-  DateTime get localEndAt => endAt.toLocal();
+  /// The API sends wall-clock times labelled "Z": the server stores the time
+  /// the user typed and returns it unchanged. So we read the date and time
+  /// fields as they are. Never call toLocal() on startAt / endAt, because it
+  /// would shift the time by the phone's UTC offset.
+  DateTime get localStartAt => _wallClock(startAt);
+  DateTime get localEndAt => _wallClock(endAt);
 
   @override
   String toString() =>
