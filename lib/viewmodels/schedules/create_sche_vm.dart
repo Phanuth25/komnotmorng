@@ -67,6 +67,11 @@ class ScheduleVm extends GetxController {
         selectVm.fetchSchedules();
         return true;
       }
+      if (response.statusCode == 400) {
+        errorMessage.value =
+            response.data['message'] ?? 'Bad request: Missing required fields';
+        return false;
+      }
       return false;
     } on DioException catch (e) {
       statusCode.value = e.response?.statusCode.toString() ?? 'Unknown';

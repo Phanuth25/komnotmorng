@@ -64,7 +64,7 @@ class _LoginScreenState extends State<LoginScreen> {
         colorText: scheme.onPrimaryContainer,
       );
       Future.delayed(const Duration(seconds: 1), () {
-        Get.toNamed('/HomeScreen');
+        Get.offAllNamed('/HomeScreen');
       });
     } else {
       Get.snackbar(
@@ -135,9 +135,15 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               const SizedBox(height: 28),
               Center(
-                child: TextButton(
-                  onPressed: () => Get.toNamed('/RegisterScreen'),
-                  child: const Text('Create a new account'),
+                // Disabled while signing in: otherwise the login result could
+                // replace the register form the user is filling in
+                child: Obx(
+                  () => TextButton(
+                    onPressed: (loginVm.isLoading.value || signedIn.value)
+                        ? null
+                        : () => Get.toNamed('/RegisterScreen'),
+                    child: const Text('Create a new account'),
+                  ),
                 ),
               ),
             ],
