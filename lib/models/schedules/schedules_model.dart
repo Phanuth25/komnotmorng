@@ -42,6 +42,7 @@ class Schedule {
   final String priority; // e.g. "high"
   final String status; // e.g. "scheduled"
   final String categoryName; // e.g. "Study" (comes from the new view)
+  final bool notification; // true when the user turned reminders on
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -55,6 +56,7 @@ class Schedule {
     required this.priority,
     required this.status,
     required this.categoryName,
+    this.notification = false,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -70,6 +72,8 @@ class Schedule {
       priority: json['priority'] as String? ?? '',
       status: json['status'] as String? ?? '',
       categoryName: json['category_name'] as String? ?? '',
+      // MySQL sends BOOLEAN as 0/1
+      notification: json['notification'] == 1 || json['notification'] == true,
       createdAt: DateTime.parse(json['created_at'] as String),
       updatedAt: DateTime.parse(json['updated_at'] as String),
     );
@@ -85,6 +89,7 @@ class Schedule {
     'priority': priority,
     'status': status,
     'category_name': categoryName,
+    'notification': notification,
     'created_at': createdAt.toUtc().toIso8601String(),
     'updated_at': updatedAt.toUtc().toIso8601String(),
   };

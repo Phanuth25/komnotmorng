@@ -177,6 +177,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
       start: to24h(startTod),
       end: to24h(endTod),
       priority: priority,
+      notification: remind, // the "Remind me" switch
     );
     if (!mounted) return;
 
