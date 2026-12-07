@@ -43,11 +43,12 @@ class _Item {
 
 /// Today's tasks and the counts, calculated once per rebuild.
 class _Summary {
-  const _Summary(this.items, this.done, this.doing, this.todo);
+  const _Summary(this.items, this.done, this.doing, this.todo, this.missed);
   final List<_Item> items;
   final int done;
   final int doing;
   final int todo;
+  final int missed;
   int get total => items.length;
 }
 
@@ -131,6 +132,7 @@ class _HomeScreenState extends State<HomeScreen> {
       count(_State.done),
       count(_State.doing),
       count(_State.todo),
+      count(_State.missed),
     );
   }
 
@@ -469,7 +471,7 @@ class _StatsCard extends StatelessWidget {
       child: Semantics(
         label:
             '${summary.done} completed, ${summary.doing} in progress, '
-            '${summary.todo} left to do',
+            '${summary.todo} left to do, ${summary.missed} missed',
         child: ExcludeSemantics(
           child: Row(
             children: [
@@ -510,6 +512,13 @@ class _StatsCard extends StatelessWidget {
                   color: colors.todo,
                   count: summary.todo,
                   label: 'left to do',
+                ),
+              ),
+              Expanded(
+                child: _Stat(
+                  color: Theme.of(context).colorScheme.error,
+                  count: summary.missed,
+                  label: 'task missed',
                 ),
               ),
             ],
@@ -574,11 +583,13 @@ class _Stat extends StatelessWidget {
             ),
           ],
         ),
-        Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: text.labelSmall?.copyWith(color: scheme.onSurfaceVariant),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            label,
+            maxLines: 1,
+            style: text.labelSmall?.copyWith(color: scheme.onSurfaceVariant),
+          ),
         ),
       ],
     );
@@ -610,7 +621,8 @@ class _TaskTile extends StatelessWidget {
     final barColor = switch (item.state) {
       _State.done => colors.done,
       _State.doing => colors.doing,
-      _ => colors.todo, // todo and missed
+      _State.missed => scheme.error,
+      _State.todo => colors.todo,
     };
     final fmt = DateFormat('h:mm a');
     final time = '${fmt.format(s.startAt)} – ${fmt.format(s.endAt)}';
