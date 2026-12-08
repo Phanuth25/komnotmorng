@@ -10,6 +10,7 @@ import deleteSchedule from "./routes/schedules/delete_route.js";
 import cors from "cors";
 
 import { connectDB } from "./config/db.js";
+import { startReminders } from "./services/reminder_service.js";
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -32,3 +33,5 @@ await connectDB();
 app.listen(PORT, () => {
   console.log(`Server running at http://localhost:${PORT}`);
 });
+
+startReminders(); // begin checking for tasks to email about
