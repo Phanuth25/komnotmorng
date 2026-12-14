@@ -918,51 +918,46 @@ class _HomeDrawer extends StatelessWidget {
                   label: 'History',
                   onTap: onHistory,
                 ),
-                _DrawerItem(
-                  icon: Icons.email_outlined,
-                  label: 'Update email',
-                  onTap: onUpdateEmail,
-                ),
-              ],
-            ),
-          ),
-
-          // Light / dark / auto
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Appearance',
-                  style: text.labelMedium?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Obx(
-                  () => SegmentedButton<ThemeMode>(
-                    showSelectedIcon: false,
-                    segments: const [
-                      ButtonSegment(
-                        value: ThemeMode.system,
-                        icon: Icon(Icons.brightness_auto),
-                        tooltip: 'Follow the phone',
+                // Settings drop-down: update email and light / dark mode
+                ExpansionTile(
+                  leading: const Icon(Icons.settings_outlined),
+                  title: const Text('Settings'),
+                  shape: const Border(), // no divider lines when open
+                  childrenPadding: const EdgeInsets.only(left: 16),
+                  children: [
+                    _DrawerItem(
+                      icon: Icons.email_outlined,
+                      label: 'Update email',
+                      onTap: onUpdateEmail,
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                      child: Obx(
+                        () => SegmentedButton<ThemeMode>(
+                          showSelectedIcon: false,
+                          segments: const [
+                            ButtonSegment(
+                              value: ThemeMode.system,
+                              icon: Icon(Icons.brightness_auto),
+                              tooltip: 'Follow the phone',
+                            ),
+                            ButtonSegment(
+                              value: ThemeMode.light,
+                              icon: Icon(Icons.light_mode_outlined),
+                              tooltip: 'Light',
+                            ),
+                            ButtonSegment(
+                              value: ThemeMode.dark,
+                              icon: Icon(Icons.dark_mode_outlined),
+                              tooltip: 'Dark',
+                            ),
+                          ],
+                          selected: {themeCtrl.mode.value},
+                          onSelectionChanged: (s) => themeCtrl.setMode(s.first),
+                        ),
                       ),
-                      ButtonSegment(
-                        value: ThemeMode.light,
-                        icon: Icon(Icons.light_mode_outlined),
-                        tooltip: 'Light',
-                      ),
-                      ButtonSegment(
-                        value: ThemeMode.dark,
-                        icon: Icon(Icons.dark_mode_outlined),
-                        tooltip: 'Dark',
-                      ),
-                    ],
-                    selected: {themeCtrl.mode.value},
-                    onSelectionChanged: (s) => themeCtrl.setMode(s.first),
-                  ),
+                    ),
+                  ],
                 ),
               ],
             ),

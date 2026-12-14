@@ -6,14 +6,25 @@ import 'package:komnotmorng2/data/local_storage.dart';
 class UpdateEmailViewModel extends GetxController {
   final isLoading = false.obs;
 
+  /// True if [email] is the one saved when the user logged in.
+  Future<bool> isOldEmail(String email) async {
+    final saved = await LocalStorage.getEmail();
+    return saved.trim().toLowerCase() == email.trim().toLowerCase();
+  }
+
   /// Returns null on success, or an error message to show.
-  Future<String?> updateEmail(String email, String password) async {
+  Future<String?> updateEmail(
+    String oldEmail,
+    String email,
+    String password,
+  ) async {
     isLoading.value = true;
     try {
       final response = await Dio().post(
         '${ApiConstants.baseUrl}/update-email',
         data: {
           'user_id': await LocalStorage.getId(),
+          'old_email': oldEmail,
           'email': email,
           'password': password,
         },
