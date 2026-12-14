@@ -3,6 +3,7 @@ import 'dart:ui' show PointerDeviceKind;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:komnotmorng2/services/reminder_service.dart';
 import 'package:komnotmorng2/viewmodels/categories/select_cate_vm.dart';
 import 'package:komnotmorng2/viewmodels/schedules/create_sche_vm.dart';
 
@@ -145,6 +146,18 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
         ],
       ),
     );
+  }
+
+  // ---------- Notification permission (phones only) ----------
+
+  Future<void> askNotificationPermission() async {
+    final allowed = await ReminderService.askPermission();
+    if (!allowed && mounted) {
+      Get.snackbar(
+        'Notifications are off',
+        'Allow them in your phone Settings to get reminders.',
+      );
+    }
   }
 
   // ---------- Create ----------
@@ -346,7 +359,12 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                             text: 'Remind me',
                             onChanged: (v) {
                               remind = v;
-                              if (v && kIsWeb) showReminderNote();
+                              if (!v) return;
+                              if (kIsWeb) {
+                                showReminderNote();
+                              } else {
+                                askNotificationPermission();
+                              }
                             },
                           ),
                         ),
