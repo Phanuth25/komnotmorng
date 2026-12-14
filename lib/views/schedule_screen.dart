@@ -135,7 +135,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
         content: const Text(
           'We send reminders to the email you registered with. '
           'This only works if it is a real Gmail account.\n\n'
-          'If it is not, please register a new account with your real Gmail.',
+          'If it is not, open the menu on Home, tap Settings, then Update email.',
         ),
         actions: [
           FilledButton(

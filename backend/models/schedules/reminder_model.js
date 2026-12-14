@@ -9,7 +9,7 @@ const BASE = `
          DATE_FORMAT(s.start_at, '%H:%i') AS start_time
   FROM schedules s
   JOIN users u ON u.id = s.user_id
-  WHERE s.notification = 1 AND s.status != 'completed'`;
+  WHERE s.notification = 1 AND s.status NOT IN ('completed', 'cancelled')`;
 
 export const Reminder = {
   // Starts within the next 5 minutes, and we have not emailed about it yet.
