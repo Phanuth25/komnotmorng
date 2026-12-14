@@ -14,7 +14,9 @@ import 'package:komnotmorng2/viewmodels/schedules/update_sche_vm.dart';
 import 'package:komnotmorng2/views/calender_screen.dart';
 import 'package:komnotmorng2/views/history_screen.dart';
 import 'package:komnotmorng2/views/search_screen.dart';
+import 'package:komnotmorng2/views/update_screen.dart';
 import 'package:komnotmorng2/views/weekly_progress_screen.dart';
+
 // ============================================================
 // Small helpers and data types
 // ============================================================
@@ -226,6 +228,8 @@ class _HomeScreenState extends State<HomeScreen> {
             closeDrawerThen(() => Get.to(() => const SearchScreen())),
         onHistory: () =>
             closeDrawerThen(() => Get.to(() => const HistoryScreen())),
+        onUpdateEmail: () =>
+            closeDrawerThen(() => Get.to(() => const UpdateEmailScreen())),
         onLogout: () => Get.find<LoginViewModel>().logout(),
       ),
       body: DecoratedBox(
@@ -797,6 +801,7 @@ class _HomeDrawer extends StatelessWidget {
     required this.onClose,
     required this.onSearch,
     required this.onHistory,
+    required this.onUpdateEmail,
     required this.onLogout,
   });
   final RxString userName;
@@ -804,6 +809,7 @@ class _HomeDrawer extends StatelessWidget {
   final VoidCallback onClose;
   final VoidCallback onSearch;
   final VoidCallback onHistory;
+  final VoidCallback onUpdateEmail;
   final VoidCallback onLogout;
 
   @override
@@ -911,6 +917,11 @@ class _HomeDrawer extends StatelessWidget {
                   icon: Icons.history,
                   label: 'History',
                   onTap: onHistory,
+                ),
+                _DrawerItem(
+                  icon: Icons.email_outlined,
+                  label: 'Update email',
+                  onTap: onUpdateEmail,
                 ),
               ],
             ),

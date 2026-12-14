@@ -30,13 +30,20 @@ async function checkReminders() {
     const now = nowLocal();
 
     await sendAll(await Reminder.findBefore(now), "notified_before", (t) => ({
-      subject: `Starts soon: ${t.title}`,
-      text: `Hi ${t.name}, "${t.title}" starts at ${t.start_time}.`,
+      subject: `Coming up at ${t.start_time}: ${t.title}`,
+      text:
+        `Hi ${t.name},\n\n` +
+        `Just a heads-up: "${t.title}" starts at ${t.start_time}, which is coming up soon.\n\n` +
+        `Time to get ready!\n\n` +
+        `- Komnotmorng`,
     }));
 
     await sendAll(await Reminder.findStart(now), "notified_start", (t) => ({
-      subject: `Starting now: ${t.title}`,
-      text: `Hi ${t.name}, "${t.title}" is starting now (${t.start_time}).`,
+      subject: `Time to start: ${t.title}`,
+      text:
+        `Hi ${t.name},\n\n` +
+        `It's ${t.start_time}, so "${t.title}" starts now. Good luck!\n\n` +
+        `- Komnotmorng`,
     }));
   } catch (err) {
     console.error("Reminder check failed:", err.message);

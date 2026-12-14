@@ -1,5 +1,6 @@
 import 'dart:ui' show PointerDeviceKind;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:komnotmorng2/viewmodels/categories/select_cate_vm.dart';
@@ -121,6 +122,29 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
 
     FocusScope.of(context).unfocus(); // close the keyboard
     setState(() => formVersion++);
+  }
+
+  // ---------- Reminder note (web only) ----------
+
+  void showReminderNote() {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: const Icon(Icons.mark_email_unread_outlined),
+        title: const Text('Check your email address'),
+        content: const Text(
+          'We send reminders to the email you registered with. '
+          'This only works if it is a real Gmail account.\n\n'
+          'If it is not, please register a new account with your real Gmail.',
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Got it'),
+          ),
+        ],
+      ),
+    );
   }
 
   // ---------- Create ----------
@@ -320,7 +344,10 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                           'NOTIFICATION',
                           child: _SwitchTile(
                             text: 'Remind me',
-                            onChanged: (v) => remind = v,
+                            onChanged: (v) {
+                              remind = v;
+                              if (v && kIsWeb) showReminderNote();
+                            },
                           ),
                         ),
                         _Labeled(
