@@ -263,7 +263,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
       ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       floatingActionButton: FloatingActionButton(
         tooltip: 'Create task',
         onPressed: () => Get.toNamed('/ScheduleScreen'),
@@ -993,22 +993,26 @@ class _BottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 3 items, evenly spaced. The + button floats above the bar (right side).
     return BottomAppBar(
       color: Theme.of(context).colorScheme.surfaceContainerLowest,
-      shape: const CircularNotchedRectangle(),
-      notchMargin: 8,
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
-          const _NavItem(Icons.home_rounded, 'Home', active: true),
-          _NavItem(
-            Icons.calendar_today_outlined,
-            'Calendar',
-            onTap: onCalendar,
+          const Expanded(child: _NavItem(Icons.home_rounded, 'Home', active: true)),
+          Expanded(
+            child: _NavItem(
+              Icons.calendar_today_outlined,
+              'Calendar',
+              onTap: onCalendar,
+            ),
           ),
-          const SizedBox(width: 48), // space for the + button
-      
-          _NavItem(Icons.bar_chart_rounded, 'Statistics', onTap: onStatistics),
+          Expanded(
+            child: _NavItem(
+              Icons.bar_chart_rounded,
+              'Statistics',
+              onTap: onStatistics,
+            ),
+          ),
         ],
       ),
     );
