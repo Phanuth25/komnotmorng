@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'package:komnotmorng2/core/task_colors.dart';
-import 'package:komnotmorng2/core/theme_controller.dart';
 import 'package:komnotmorng2/data/local_storage.dart';
 import 'package:komnotmorng2/models/schedules/schedules_model.dart';
 import 'package:komnotmorng2/viewmodels/login_vm.dart';
@@ -16,6 +15,7 @@ import 'package:komnotmorng2/views/history_screen.dart';
 import 'package:komnotmorng2/views/search_screen.dart';
 import 'package:komnotmorng2/views/update_screen.dart';
 import 'package:komnotmorng2/views/weekly_progress_screen.dart';
+import 'package:komnotmorng2/views/widgets/darkmode.dart';
 
 // ============================================================
 // Small helpers and data types
@@ -817,7 +817,6 @@ class _HomeDrawer extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
 
-    final themeCtrl = Get.find<ThemeController>();
 
     return Drawer(
       child: Column(
@@ -932,30 +931,7 @@ class _HomeDrawer extends StatelessWidget {
                     ),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                      child: Obx(
-                        () => SegmentedButton<ThemeMode>(
-                          showSelectedIcon: false,
-                          segments: const [
-                            ButtonSegment(
-                              value: ThemeMode.system,
-                              icon: Icon(Icons.brightness_auto),
-                              tooltip: 'Follow the phone',
-                            ),
-                            ButtonSegment(
-                              value: ThemeMode.light,
-                              icon: Icon(Icons.light_mode_outlined),
-                              tooltip: 'Light',
-                            ),
-                            ButtonSegment(
-                              value: ThemeMode.dark,
-                              icon: Icon(Icons.dark_mode_outlined),
-                              tooltip: 'Dark',
-                            ),
-                          ],
-                          selected: {themeCtrl.mode.value},
-                          onSelectionChanged: (s) => themeCtrl.setMode(s.first),
-                        ),
-                      ),
+                      child: DarkModeTile(),
                     ),
                   ],
                 ),
