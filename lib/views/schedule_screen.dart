@@ -56,7 +56,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
   int? categoryId;
   String? priority;
   bool remind = false;
-  bool repeat = false;
+
   final priorities = const ['Low', 'Medium', 'High'];
 
   @override
@@ -118,7 +118,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     categoryId = null;
     priority = null;
     remind = false;
-    repeat = false;
+
     date.value = DateTime.now();
 
     FocusScope.of(context).unfocus(); // close the keyboard
@@ -366,13 +366,6 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                                 askNotificationPermission();
                               }
                             },
-                          ),
-                        ),
-                        _Labeled(
-                          'REPEAT',
-                          child: _SwitchTile(
-                            text: 'Daily',
-                            onChanged: (v) => repeat = v,
                           ),
                         ),
                       ],
