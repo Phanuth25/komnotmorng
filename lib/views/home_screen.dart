@@ -1007,7 +1007,7 @@ class _BottomNav extends StatelessWidget {
             onTap: onCalendar,
           ),
           const SizedBox(width: 48), // space for the + button
-          const _NavItem(Icons.auto_awesome_outlined, 'Assistant'),
+      
           _NavItem(Icons.bar_chart_rounded, 'Statistics', onTap: onStatistics),
         ],
       ),

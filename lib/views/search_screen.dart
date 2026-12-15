@@ -289,7 +289,7 @@ class _ResultTile extends StatelessWidget {
     final barColor = switch (result.state) {
       'done' => colors.done,
       'doing' => colors.doing,
-      _ => colors.todo, // todo and missed
+      _ => scheme.error, // todo and missed
     };
 
     return Padding(
