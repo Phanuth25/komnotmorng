@@ -453,6 +453,7 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.7.14"
+<<<<<<< HEAD
   timezone:
     dependency: "direct main"
     description:
@@ -461,6 +462,8 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.11.2"
+=======
+>>>>>>> afc32871b749f3110e613b31ea5c5d2090272369
   typed_data:
     dependency: transitive
     description:
@@ -510,5 +513,10 @@ packages:
     source: hosted
     version: "7.2.0"
 sdks:
+<<<<<<< HEAD
   dart: ">=3.14.0 <4.0.0"
   flutter: ">=3.44.0"
+=======
+  dart: ">=3.13.0-0 <4.0.0"
+  flutter: ">=3.35.0"
+>>>>>>> afc32871b749f3110e613b31ea5c5d2090272369

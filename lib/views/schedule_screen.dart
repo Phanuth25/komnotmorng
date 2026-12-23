@@ -267,13 +267,6 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
             context,
           ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
         ),
-        actions: [
-          IconButton(
-            onPressed: () {},
-            tooltip: 'Notifications',
-            icon: const Icon(Icons.notifications_none),
-          ),
-        ],
       ),
       body: SafeArea(
         child: Column(
