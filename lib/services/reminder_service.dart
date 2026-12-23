@@ -1,12 +1,14 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:komnotmorng2/models/schedules/schedules_model.dart';
+import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 /// Phone notifications for tasks (Android and iOS only).
 class ReminderService {
   static final _plugin = FlutterLocalNotificationsPlugin();
   static bool _ready = false;
+  static bool _timeZonesReady = false;
   static bool _askedExact = false;
   static Future<void> _queue = Future.value();
 
@@ -71,6 +73,10 @@ class ReminderService {
 
   static Future<void> _init() async {
     if (_ready) return;
+    if (!_timeZonesReady) {
+      tzdata.initializeTimeZones();
+      _timeZonesReady = true;
+    }
     await _plugin.initialize(
       settings: const InitializationSettings(
         android: AndroidInitializationSettings('@mipmap/ic_launcher'),
