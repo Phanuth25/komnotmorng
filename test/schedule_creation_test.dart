@@ -227,6 +227,7 @@ class PendingScheduleVm extends ScheduleVm {
     required String start,
     required String end,
     String? priority,
+    bool notification = false,
   }) async {
     submitted = (title, category_id, date, start, end, priority);
     final (created, message) = await result.future;

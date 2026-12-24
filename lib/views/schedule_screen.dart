@@ -1,7 +1,9 @@
 import 'dart:ui' show PointerDeviceKind;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:komnotmorng2/services/reminder_service.dart';
 import 'package:komnotmorng2/viewmodels/categories/select_cate_vm.dart';
 import 'package:komnotmorng2/viewmodels/schedules/create_sche_vm.dart';
 
@@ -54,7 +56,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
   int? categoryId;
   String? priority;
   bool remind = false;
-  bool repeat = false;
+
   final priorities = const ['Low', 'Medium', 'High'];
 
   @override
@@ -116,11 +118,46 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     categoryId = null;
     priority = null;
     remind = false;
-    repeat = false;
+
     date.value = DateTime.now();
 
     FocusScope.of(context).unfocus(); // close the keyboard
     setState(() => formVersion++);
+  }
+
+  // ---------- Reminder note (web only) ----------
+
+  void showReminderNote() {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: const Icon(Icons.mark_email_unread_outlined),
+        title: const Text('Check your email address'),
+        content: const Text(
+          'We send reminders to the email you registered with. '
+          'This only works if it is a real Gmail account.\n\n'
+          'If it is not, open the menu on Home, tap Settings, then Update email.',
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Got it'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ---------- Notification permission (phones only) ----------
+
+  Future<void> askNotificationPermission() async {
+    final allowed = await ReminderService.askPermission();
+    if (!allowed && mounted) {
+      Get.snackbar(
+        'Notifications are off',
+        'Allow them in your phone Settings to get reminders.',
+      );
+    }
   }
 
   // ---------- Create ----------
@@ -177,6 +214,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
       start: to24h(startTod),
       end: to24h(endTod),
       priority: priority,
+      notification: remind, // the "Remind me" switch
     );
     if (!mounted) return;
 
@@ -312,14 +350,15 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                           'NOTIFICATION',
                           child: _SwitchTile(
                             text: 'Remind me',
-                            onChanged: (v) => remind = v,
-                          ),
-                        ),
-                        _Labeled(
-                          'REPEAT',
-                          child: _SwitchTile(
-                            text: 'Daily',
-                            onChanged: (v) => repeat = v,
+                            onChanged: (v) {
+                              remind = v;
+                              if (!v) return;
+                              if (kIsWeb) {
+                                showReminderNote();
+                              } else {
+                                askNotificationPermission();
+                              }
+                            },
                           ),
                         ),
                       ],

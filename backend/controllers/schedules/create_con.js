@@ -10,6 +10,8 @@ export const CreateCon = async (req, res) => {
   try {
     const { user_id, category_id, title, date, start, end, priority } =
       req.body;
+    // true -> 1, anything else (false, missing) -> 0
+    const notification = req.body.notification === true ? 1 : 0;
 
     if (!user_id || !category_id || !title || !date || !start || !end) {
       return res.status(400).json({ message: "Missing required fields" });
@@ -37,6 +39,7 @@ export const CreateCon = async (req, res) => {
       start_at,
       end_at,
       priority,
+      notification,
     );
 
     return res.status(201).json({ message: "Task created successfully" });

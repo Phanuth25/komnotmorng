@@ -347,7 +347,7 @@ class _SummaryCard extends StatelessWidget {
                 child: _Stat(
                   count: missed,
                   label: 'missed',
-                  color: colors.todo,
+                  color: scheme.error,
                 ),
               ),
             ],
@@ -460,7 +460,7 @@ class _HistoryTile extends StatelessWidget {
                 decoration: BoxDecoration(
                   border: Border(
                     left: BorderSide(
-                      color: done ? colors.done : colors.todo,
+                      color: done ? colors.done : scheme.error,
                       width: 4,
                     ),
                   ),

@@ -25,6 +25,7 @@ class ScheduleVm extends GetxController {
     required String start, // e.g. 09:33:00
     required String end, // e.g. 09:50:00
     String? priority,
+    bool notification = false,
   }) async {
     try {
       isLoading.value = true;
@@ -51,6 +52,7 @@ class ScheduleVm extends GetxController {
         'date': date,
         'start': start,
         'end': end,
+        'notification': notification,
         if (priority != null && priority.isNotEmpty) 'priority': priority,
       };
       debugPrint('Creating task: $body');

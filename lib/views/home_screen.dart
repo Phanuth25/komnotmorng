@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'package:komnotmorng2/core/task_colors.dart';
-import 'package:komnotmorng2/core/theme_controller.dart';
 import 'package:komnotmorng2/data/local_storage.dart';
 import 'package:komnotmorng2/models/schedules/schedules_model.dart';
 import 'package:komnotmorng2/viewmodels/login_vm.dart';
@@ -14,7 +13,10 @@ import 'package:komnotmorng2/viewmodels/schedules/update_sche_vm.dart';
 import 'package:komnotmorng2/views/calender_screen.dart';
 import 'package:komnotmorng2/views/history_screen.dart';
 import 'package:komnotmorng2/views/search_screen.dart';
+import 'package:komnotmorng2/views/update_screen.dart';
 import 'package:komnotmorng2/views/weekly_progress_screen.dart';
+import 'package:komnotmorng2/views/widgets/darkmode.dart';
+
 // ============================================================
 // Small helpers and data types
 // ============================================================
@@ -226,6 +228,8 @@ class _HomeScreenState extends State<HomeScreen> {
             closeDrawerThen(() => Get.to(() => const SearchScreen())),
         onHistory: () =>
             closeDrawerThen(() => Get.to(() => const HistoryScreen())),
+        onUpdateEmail: () =>
+            closeDrawerThen(() => Get.to(() => const UpdateEmailScreen())),
         onLogout: () => Get.find<LoginViewModel>().logout(),
       ),
       body: DecoratedBox(
@@ -259,7 +263,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
       ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       floatingActionButton: FloatingActionButton(
         tooltip: 'Create task',
         onPressed: () => Get.toNamed('/ScheduleScreen'),
@@ -797,6 +801,7 @@ class _HomeDrawer extends StatelessWidget {
     required this.onClose,
     required this.onSearch,
     required this.onHistory,
+    required this.onUpdateEmail,
     required this.onLogout,
   });
   final RxString userName;
@@ -804,6 +809,7 @@ class _HomeDrawer extends StatelessWidget {
   final VoidCallback onClose;
   final VoidCallback onSearch;
   final VoidCallback onHistory;
+  final VoidCallback onUpdateEmail;
   final VoidCallback onLogout;
 
   @override
@@ -811,7 +817,6 @@ class _HomeDrawer extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
 
-    final themeCtrl = Get.find<ThemeController>();
 
     return Drawer(
       child: Column(
@@ -912,46 +917,23 @@ class _HomeDrawer extends StatelessWidget {
                   label: 'History',
                   onTap: onHistory,
                 ),
-              ],
-            ),
-          ),
-
-          // Light / dark / auto
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Appearance',
-                  style: text.labelMedium?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Obx(
-                  () => SegmentedButton<ThemeMode>(
-                    showSelectedIcon: false,
-                    segments: const [
-                      ButtonSegment(
-                        value: ThemeMode.system,
-                        icon: Icon(Icons.brightness_auto),
-                        tooltip: 'Follow the phone',
-                      ),
-                      ButtonSegment(
-                        value: ThemeMode.light,
-                        icon: Icon(Icons.light_mode_outlined),
-                        tooltip: 'Light',
-                      ),
-                      ButtonSegment(
-                        value: ThemeMode.dark,
-                        icon: Icon(Icons.dark_mode_outlined),
-                        tooltip: 'Dark',
-                      ),
-                    ],
-                    selected: {themeCtrl.mode.value},
-                    onSelectionChanged: (s) => themeCtrl.setMode(s.first),
-                  ),
+                // Settings drop-down: update email and light / dark mode
+                ExpansionTile(
+                  leading: const Icon(Icons.settings_outlined),
+                  title: const Text('Settings'),
+                  shape: const Border(), // no divider lines when open
+                  childrenPadding: const EdgeInsets.only(left: 16),
+                  children: [
+                    _DrawerItem(
+                      icon: Icons.email_outlined,
+                      label: 'Update email',
+                      onTap: onUpdateEmail,
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                      child: DarkModeTile(),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -1011,22 +993,26 @@ class _BottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 3 items, evenly spaced. The + button floats above the bar (right side).
     return BottomAppBar(
       color: Theme.of(context).colorScheme.surfaceContainerLowest,
-      shape: const CircularNotchedRectangle(),
-      notchMargin: 8,
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
-          const _NavItem(Icons.home_rounded, 'Home', active: true),
-          _NavItem(
-            Icons.calendar_today_outlined,
-            'Calendar',
-            onTap: onCalendar,
+          const Expanded(child: _NavItem(Icons.home_rounded, 'Home', active: true)),
+          Expanded(
+            child: _NavItem(
+              Icons.calendar_today_outlined,
+              'Calendar',
+              onTap: onCalendar,
+            ),
           ),
-          const SizedBox(width: 48), // space for the + button
-          const _NavItem(Icons.auto_awesome_outlined, 'Assistant'),
-          _NavItem(Icons.bar_chart_rounded, 'Statistics', onTap: onStatistics),
+          Expanded(
+            child: _NavItem(
+              Icons.bar_chart_rounded,
+              'Statistics',
+              onTap: onStatistics,
+            ),
+          ),
         ],
       ),
     );

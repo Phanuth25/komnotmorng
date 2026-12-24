@@ -189,7 +189,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
         // up to 3 dots: green = completed, blue = not completed yet
         dots: [
           for (final s in tasks.take(3))
-            s.status == 'completed' ? colors.done : scheme.primary,
+            s.status == 'completed' ? colors.done : scheme.error,
         ],
         selected: d == sel,
         isToday: d == today,
@@ -421,13 +421,13 @@ class _DayTaskTile extends StatelessWidget {
       bar = colors.done;
       status = 'Completed';
     } else if (!started) {
-      bar = colors.todo;
+      bar = scheme.error;
       status = 'To do';
     } else if (!ended) {
       bar = colors.doing;
       status = 'In progress';
     } else {
-      bar = colors.todo;
+      bar = scheme.error;
       status = 'Missed';
     }
 
