@@ -53,6 +53,7 @@ Komnotmorng is a schedule and reminder app built with Flutter. It lets users org
 │   ├── services/            # Email and reminder services
 │   ├── docker-compose.yml
 │   ├── dockerfile
+│   ├── init.sql              # MySQL table and view definitions (no application records)
 │   ├── package.json
 │   └── server.js
 ├── ios/                     # iOS platform project
@@ -149,7 +150,7 @@ The API expects a MySQL database and the environment variables below.
 
    Change the database name and credentials to match your MySQL setup. Email variables are needed for backend email reminders. Keep real credentials out of Git.
 
-3. Create the MySQL database and tables required by the API, then start the server:
+3. Create the database and import the schema (see [Database setup](#database-setup)), then start the server:
 
    ```bash
    npm run dev
@@ -157,36 +158,51 @@ The API expects a MySQL database and the environment variables below.
 
    The API listens on port `3000` by default.
 
+## Database setup
+
+The schema is stored in `backend/init.sql`. It creates the `users`, `categories`, and `schedules` tables and the `schedule_with_category` view. It contains database structure, not your application's user or schedule records.
+
+### Existing local MySQL server
+
+Run these commands from the repository's `backend/` directory. Replace `komnotmorng` if your `DB_NAME` uses a different database name:
+
+```bash
+mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS komnotmorng CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;"
+mysql -u root -p komnotmorng < init.sql
+```
+
+Enter your MySQL password when prompted. Make sure the `DB_NAME`, `DB_USER`, and `DB_PASSWORD` values in `backend/.env` match this database.
+
+**Important:** The SQL file contains `DROP TABLE IF EXISTS` statements. Importing it into a database that already has tables with these names can delete those tables and their data. Back up an existing database before importing, or use a fresh database.
+
 ### Docker Compose
 
-The Compose file is in `backend/docker-compose.yml`. It runs the API and MySQL in containers and reads its settings from an environment file.
+The Compose file is `backend/docker-compose.yml`. It starts the API and MySQL containers. Its MySQL service mounts `backend/init.sql` into the MySQL initialization folder, so the schema is imported automatically when MySQL initializes a new, empty data volume.
 
-**Database setup note:** The current Compose configuration mounts `backend/init.sql` into MySQL, but that SQL file is not present in this repository. Add the database initialization script (or adjust the Compose volume to point to your existing schema file) before starting the containers.
+1. Create `backend/.env` with the Compose settings:
 
-Once the database initialization file is in place, create `backend/.env` with the Compose variables:
+   ```dotenv
+   DB_NAME=komnotmorng
+   DB_PASSWORD=YOUR_MYSQL_PASSWORD
+   GMAIL_USER=your-email@gmail.com
+   GMAIL_APP_PASSWORD=YOUR_GMAIL_APP_PASSWORD
+   APP_TIMEZONE=Asia/Phnom_Penh
+   ```
 
-```dotenv
-DB_NAME=komnotmorng
-DB_PASSWORD=YOUR_MYSQL_PASSWORD
-GMAIL_USER=your-email@gmail.com
-GMAIL_APP_PASSWORD=YOUR_GMAIL_APP_PASSWORD
-APP_TIMEZONE=Asia/Phnom_Penh
-```
+2. From the `backend/` directory, start the containers:
 
-Then run these commands from the `backend/` directory:
+   ```bash
+   docker compose up --build -d
+   docker compose logs -f app
+   ```
 
-```bash
-docker compose up --build -d
-docker compose logs -f app
-```
+3. To stop the containers:
 
-To stop the containers:
+   ```bash
+   docker compose down
+   ```
 
-```bash
-docker compose down
-```
-
-To also delete the persisted MySQL volume, use `docker compose down -v`. **This permanently deletes the database data stored in that volume.**
+**Important:** MySQL initialization scripts run only when the data directory is first created. If the `mysql_data` volume already contains a database, adding or changing `init.sql` will not automatically import it again. The command `docker compose down -v` removes the Compose volumes, including the database data, so use it only when you intentionally want to delete that data and initialize a fresh database.
 
 ## API configuration
 
